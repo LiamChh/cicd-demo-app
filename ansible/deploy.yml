@@ -1,0 +1,26 @@
+- name: Deploy application
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+
+  tasks:
+    - name: Start container
+      community.docker.docker_container:
+        name: student-app
+        image: "{{ image_name }}"
+        state: started
+        restart_policy: on-failure
+        pull: never
+        ports:
+          - "127.0.0.1:{{ app_port }}:8080"
+
+    - name: Check health
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ app_port }}/health"
+      register: health
+      until: health.status == 200 and health.json.status == "ok"
+      retries: 10
+      delay: 2

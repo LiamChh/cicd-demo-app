@@ -112,3 +112,95 @@ Freelance Software & Systems Developer | Technical Writer
 ## 📚 License
 
 This project is licensed under the MIT License – see the `LICENSE` file for details.
+
+## Практическая работа № 2. CI/CD
+
+Локальный CI/CD Pipeline с использованием Jenkins,
+Docker и Ansible.
+
+### Установка зависимостей
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### Проверка кода
+
+```bash
+flake8 src tests
+```
+
+### Запуск тестов и Coverage
+
+```bash
+python3 -m unittest discover -s tests -v
+coverage run -m unittest discover -s tests
+coverage report -m
+coverage xml -o coverage.xml
+```
+
+### Сборка Docker-образа
+
+```bash
+docker build -t student-app:local .
+```
+
+### Ручной запуск контейнера
+
+```bash
+docker run -d --name student-app-local \
+  -p 127.0.0.1:18080:8080 student-app:local
+```
+
+Перед запуском Ansible удалить временный контейнер:
+
+```bash
+docker rm -f student-app-local
+```
+
+### Развертывание через Ansible
+
+```bash
+source .venv/bin/activate
+export ANSIBLE_CONFIG="$PWD/ansible.cfg"
+mkdir -p .venv/collections
+ansible-galaxy collection install community.docker:5.4.1
+ansible-playbook -i localhost, --syntax-check ansible/deploy.yml
+ansible-playbook -i localhost, ansible/deploy.yml \
+  -e "image_name=student-app:local app_port=18080"
+```
+
+### Проверка приложения
+
+- http://localhost:18080/health
+- http://localhost:18080/add?a=2&b=3
+
+```bash
+curl --fail http://127.0.0.1:18080/health
+```
+
+### Параметры Jenkins
+
+| Параметр | Значение по умолчанию |
+|---|---|
+| REPO_URL | https://github.com/LiamChh/cicd-demo-app.git |
+| GIT_BRANCH | master |
+| RUN_TESTS | true |
+| DEPLOY | false |
+| APP_PORT | 18080 |
+
+Развертывание без тестирования запрещено.
+
+### Удаление учебного контейнера
+
+```bash
+docker rm -f student-app
+```
+
+### Архитектура
+
+Jenkins, Docker и Ansible работают на одном компьютере.
+Ansible использует localhost и connection: local.
+SSH и удаленный сервер не требуются.
